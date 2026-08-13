@@ -32,7 +32,12 @@ environment-specific and belongs in your own private ops repo, not a public one 
   (`custom.googleapis.com/app/concurrent_connections`) with CPU utilization as a
   fallback signal — GCP's autoscaler scales to whichever signal demands more, not a
   blend. Your app needs to actually publish that custom metric for the primary signal
-  to do anything; until it does, this silently falls back to CPU-only.
+  to do anything; until it does, this silently falls back to CPU-only. llm_engine
+  itself already does this (`src/utils/gcpConnectionMetrics.ts`), gated behind
+  `ENABLE_GCP_CONNECTION_METRICS` (off by default — set it to `true` in your real
+  deployment's app-env secret, or the autoscaler falls back to CPU-only same as if
+  the instrumentation didn't exist at all). If you're deploying a fork or a different
+  app with these modules, you'll need the equivalent.
 - **Naming/labels**: every resource is named `llm-engine-*` and labeled
   (`app=llm-engine`, `component=<web-server|chroma|atlas>`) everywhere the GCP resource
   type actually supports a `labels` argument — useful for cost/inventory filtering if

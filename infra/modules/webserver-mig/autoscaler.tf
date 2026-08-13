@@ -5,11 +5,16 @@
 # "scale on whichever demands more" with no extra config. See:
 # https://cloud.google.com/compute/docs/autoscaler/multiple-signals
 #
-# ⚠ Open item: the app does not currently publish
-# custom.googleapis.com/app/concurrent_connections to Cloud Monitoring. Until
-# that instrumentation exists in llm_engine itself, this metric block simply
-# never reports data and the autoscaler falls back to cpu_utilization alone
-# — not a Terraform gap, an application-code gap. Track separately.
+# llm_engine itself publishes this metric (src/utils/gcpConnectionMetrics.ts,
+# wired into src/websockets/index.ts) — the primary process aggregates each
+# websocket worker's connection count and reports the instance total every
+# 60s. Opt-in via ENABLE_GCP_CONNECTION_METRICS (off by default) — make sure
+# your deployment's app-env secret sets it to "true", or this metric block
+# never reports data and the autoscaler silently falls back to
+# cpu_utilization alone, same as if the instrumentation didn't exist. If
+# you're using this module for a different app, it needs the equivalent: a
+# GAUGE metric named custom.googleapis.com/app/concurrent_connections on
+# the gce_instance monitored resource.
 
 resource "google_compute_region_autoscaler" "web_server" {
   project = var.project_id
